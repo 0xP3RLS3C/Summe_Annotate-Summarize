@@ -1,3 +1,11 @@
 [server]
 enableStaticServing = true
 headless = true
+
+[theme]
+base = "light"
+primaryColor = "#c45c4a"
+backgroundColor = "#f6f1e8"
+secondaryBackgroundColor = "#fffaf4"
+textColor = "#2c2825"
+font = "serif"

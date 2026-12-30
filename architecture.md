@@ -130,4 +130,4 @@ These compare the current `README.md` with the working-tree code.
 4. README describes `APP_PASSWORD` under Deploy. `require_app_password` runs whenever that secret is set, including a local run.
 5. The page always uses `DEFAULT_MODEL`. `STRONGER_MODEL` (`gemini-3.8-flash`) remains in `pipeline.py` and is unused by the UI.
 
-`design.md` still lists the Summe page as unimplemented design, and still describes a sidebar for course and terms. The working-tree UI already follows the Summe flow. `backlog.md` still says Summe is not implemented, still lists both Gemini models in the UI, and still mentions a sample-transcript load button. `sample_transcript.txt` remains on disk with no load button on the current page.
+`design.md` and `backlog.md` now mark the Summe main page as implemented. `sample_transcript.txt` remains on disk with no load button on the current page.

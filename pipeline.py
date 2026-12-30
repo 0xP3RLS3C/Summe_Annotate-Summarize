@@ -41,9 +41,22 @@ def resolve_api_key(explicit: str | None = None) -> str:
     key = key or os.environ.get("GOOGLE_API_KEY", "").strip()
     if not key:
         raise RuntimeError(
-            "חסר מפתח API. הדביקו אותו בשדה שבצד, או הגדירו את המשתנה GEMINI_API_KEY."
+            "חסר מפתח API. הזינו מפתח מקומי אחרי לחיצה על Summe, או הגדירו את המשתנה GEMINI_API_KEY."
         )
     return key
+
+
+def validate_api_key(api_key: str) -> None:
+    """Confirm a Gemini key can actually reach the API."""
+    key = (api_key or "").strip()
+    if not key:
+        raise RuntimeError("חסר מפתח Gemini.")
+    client = genai.Client(api_key=key)
+    try:
+        pager = client.models.list(config={"page_size": 1})
+        next(iter(pager), None)
+    except Exception as exc:
+        raise RuntimeError("מפתח Gemini נדחה. בדקו את המפתח ונסו שוב.") from exc
 
 
 def build_clean_input(transcript: str, course: str, terms: str) -> str:
@@ -76,6 +89,43 @@ def _generate(client: genai.Client, model: str, instruction: str, content: str) 
     return text
 
 
+def clean_transcript(
+    transcript: str,
+    course: str = "",
+    terms: str = "",
+    model: str = DEFAULT_MODEL,
+    api_key: str | None = None,
+) -> str:
+    if not transcript.strip():
+        raise ValueError("הדביקו תמלול לפני שמריצים את הצינור.")
+    client = genai.Client(api_key=resolve_api_key(api_key))
+    model_id = (model or DEFAULT_MODEL).strip()
+    return _generate(
+        client,
+        model_id,
+        CLEAN_INSTRUCTION,
+        build_clean_input(transcript, course, terms),
+    )
+
+
+def summarize_cleaned(
+    cleaned: str,
+    course: str = "",
+    model: str = DEFAULT_MODEL,
+    api_key: str | None = None,
+) -> str:
+    if not cleaned.strip():
+        raise ValueError("אין תמלול נקי לסיכום.")
+    client = genai.Client(api_key=resolve_api_key(api_key))
+    model_id = (model or DEFAULT_MODEL).strip()
+    return _generate(
+        client,
+        model_id,
+        SUMMARY_INSTRUCTION,
+        build_summary_input(cleaned, course),
+    )
+
+
 def run_pipeline(
     transcript: str,
     course: str = "",
@@ -83,22 +133,18 @@ def run_pipeline(
     model: str = DEFAULT_MODEL,
     api_key: str | None = None,
 ) -> LectureResult:
-    if not transcript.strip():
-        raise ValueError("הדביקו תמלול לפני שמריצים את הצינור.")
-
-    client = genai.Client(api_key=resolve_api_key(api_key))
-    model_id = (model or DEFAULT_MODEL).strip()
-    cleaned = _generate(
-        client,
-        model_id,
-        CLEAN_INSTRUCTION,
-        build_clean_input(transcript, course, terms),
+    cleaned = clean_transcript(
+        transcript,
+        course=course,
+        terms=terms,
+        model=model,
+        api_key=api_key,
     )
-    summary = _generate(
-        client,
-        model_id,
-        SUMMARY_INSTRUCTION,
-        build_summary_input(cleaned, course),
+    summary = summarize_cleaned(
+        cleaned,
+        course=course,
+        model=model,
+        api_key=api_key,
     )
     return LectureResult(cleaned=cleaned, summary=summary)
 

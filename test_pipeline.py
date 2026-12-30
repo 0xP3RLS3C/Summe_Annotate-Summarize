@@ -2,7 +2,7 @@
 
 import unittest
 
-from pipeline import LectureResult, build_clean_input, build_summary_input, to_markdown
+from pipeline import LectureResult, build_clean_input, build_summary_input, to_markdown, validate_api_key
 
 
 class PipelineTests(unittest.TestCase):
@@ -22,6 +22,10 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("סיכום", md)
         self.assertIn("נקי", md)
         self.assertIn("חשבון", md)
+
+    def test_empty_api_key_is_rejected_before_a_network_call(self):
+        with self.assertRaises(RuntimeError):
+            validate_api_key("   ")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ __pycache__/
 vendor/
 models/
 recordings/
+library/
 static/tinyasr/*.wasm
 static/tinyasr/*.gz
 static/tinyasr/*.tzf
