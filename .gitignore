@@ -1,0 +1,14 @@
+.env
+.cursor/
+.venv/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+vendor/
+models/
+recordings/
+static/tinyasr/*.wasm
+static/tinyasr/*.gz
+static/tinyasr/*.tzf
+static/tinyasr/*.onnx
+static/tinyasr/*.tpar
