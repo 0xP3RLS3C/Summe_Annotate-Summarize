@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import streamlit as st
 
 ASSET_DIR = Path(__file__).with_name("static") / "tinyasr"
 REQUIRED_ASSETS = ("worker.js",)
+WORKER_SOURCE = json.dumps((ASSET_DIR / "worker.js").read_text(encoding="utf-8"))
 
 _RECORDER = st.components.v2.component(
     "lecture_tinyasr_recorder",
@@ -42,7 +44,10 @@ button:disabled, .file:has(input:disabled) { opacity: .55; cursor: default; }
   border-radius: 10px; padding: 10px 12px; text-align: right;
 }
 """,
-    js=r"""
+    js=(
+        "const WORKER_SOURCE = "
+        + WORKER_SOURCE
+        + r"""
 const boots = new WeakMap()
 
 function wordsToText(words) {
@@ -68,12 +73,21 @@ async function get(url) {
   return r.arrayBuffer()
 }
 
+function isRealAsset(buf, name) {
+  const b = new Uint8Array(buf, 0, Math.min(4, buf.byteLength))
+  if (name.endsWith(".wasm")) return b.length === 4 && b[0] === 0 && b[1] === 0x61 && b[2] === 0x73 && b[3] === 0x6d
+  if (name.endsWith(".gz")) return b.length >= 2 && b[0] === 0x1f && b[1] === 0x8b
+  return buf.byteLength > 100
+}
+
 async function getAsset(name, remote) {
   try {
-    return await get("/app/static/tinyasr/" + name)
-  } catch (err) {
-    return await get(remote)
-  }
+    const local = await get("/app/static/tinyasr/" + name)
+    if (isRealAsset(local, name)) return local
+  } catch (err) {}
+  const remoteBuf = await get(remote)
+  if (!isRealAsset(remoteBuf, name)) throw new Error("bad asset " + name)
+  return remoteBuf
 }
 
 export default function (component) {
@@ -264,7 +278,7 @@ registerProcessor("p",P)`
   }
 
   if (!state.worker) {
-    const worker = new Worker("/app/static/tinyasr/worker.js")
+    const worker = new Worker(URL.createObjectURL(new Blob([WORKER_SOURCE], { type: "text/javascript" })))
     state.worker = worker
     worker.onmessage = (ev) => {
       const m = ev.data
@@ -316,7 +330,8 @@ registerProcessor("p",P)`
     boots.delete(parentElement)
   }
 }
-""",
+"""
+    ),
 )
 
 
